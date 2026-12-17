@@ -1,0 +1,65 @@
+# Central configuration for the whole environment.
+# Edit this file, commit, push, then run `chezmoi update` on each machine.
+# Changing any value here changes the sha256 of the run_onchange_ scripts
+# that reference it, so chezmoi will re-run exactly the steps that need it.
+
+git:
+  # Ubuntu's apt-packaged git lags upstream by months. git-core PPA tracks
+  # upstream releases closely and is the maintained, Ubuntu-native way to
+  # get current git without building from source.
+  ppa: "ppa:git-core/ppa"
+
+neovim:
+  # LazyVim starter config, per https://www.lazyvim.org/installation.
+  # Installed once by run_once_after_04-lazyvim.sh.tmpl. Change the ref
+  # if you fork the starter into your own repo.
+  lazyvim:
+    starterRepo: "https://github.com/LazyVim/starter"
+    ref: "main"
+
+# Zsh plugins, managed as chezmoi git-repo externals (see
+# .chezmoiexternal.yaml.tmpl). `ref` is the branch/tag chezmoi clones and
+# fast-forwards on refresh. Pin a tag here instead of a branch on any repo
+# if you want that plugin frozen until you deliberately bump it.
+zshPlugins:
+  zshDefer:
+    repo: "romkatv/zsh-defer"
+    ref: "master"
+  ezCompinit:
+    repo: "mattmc3/ez-compinit"
+    ref: "main"
+  zshCompletions:
+    repo: "zsh-users/zsh-completions"
+    ref: "master"
+  fzfTab:
+    repo: "aloxaf/fzf-tab"
+    ref: "master"
+  zshAutosuggestions:
+    repo: "zsh-users/zsh-autosuggestions"
+    ref: "master"
+  zshPatina:
+    repo: "michel-kraemer/zsh-patina"
+    ref: "main"
+
+docker:
+  enabled: true
+  # Real Docker Engine (docker-ce) inside WSL2, rootless — no Docker
+  # Desktop anywhere (its per-user license requirement at this
+  # company's size is what this avoids; Engine/Moby itself is
+  # Apache-2.0 and unaffected by that), and no rootful daemon either
+  # (being in the `docker` group is root-equivalent access — rootless
+  # mode removes that exposure while keeping the genuine Docker
+  # CLI/daemon, not a compatible clone of it). Superseded an earlier
+  # Podman-based setup: real dockerd means no compose-compatibility
+  # translation layer at all, which is what a Spring Boot app's
+  # Compose file ran into under podman-compose previously.
+  # See run_onchange_after_06-docker.sh.tmpl.
+  subuidRange: "100000-165535"
+  subgidRange: "100000-165535"
+
+# What `dev-env-update` (invoked by `chezmoi update`) actually does per
+# ecosystem. See home/dot_local/bin/executable_dev-env-update.tmpl.
+updatePolicy:
+  apt: "upgrade" # apt-get update && apt-get upgrade (no dist-upgrade)
+  mise: "upgrade" # mise upgrade within config.toml constraints, then mise prune
+  zshPlugins: "ff-only" # git pull --ff-only per plugin; never force, never rebase over local edits

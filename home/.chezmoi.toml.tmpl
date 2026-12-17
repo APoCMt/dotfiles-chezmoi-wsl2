@@ -1,0 +1,166 @@
+# Generated into ~/.config/chezmoi/chezmoi.toml by `chezmoi init`.
+#
+# This is the ONE place where `chezmoi update`'s meaning is redefined.
+# By default `chezmoi update` = `git pull --autostash --rebase` + `chezmoi
+# apply`. That default only ever syncs *this repo's* tracked files/scripts
+# — it has no concept of "also upgrade apt/mise/plugins". Chezmoi does
+# not run arbitrary package-update commands on its own; the supported way
+# to extend `chezmoi update` is the [update] "command" override below
+# (https://www.chezmoi.io/reference/commands/update/).
+#
+# So: `update.command` points at our own orchestrator, which does the git
+# pull itself, then chezmoi apply (with --refresh-externals so zsh plugins
+# fast-forward), then the full ecosystem refresh. `update.apply = false`
+# stops chezmoi from running a second, redundant `apply` afterwards, since
+# our orchestrator already did it.
+[update]
+    command = "{{ .chezmoi.homeDir }}/.local/bin/dev-env-update"
+    args    = ["--from-chezmoi-update"]
+    apply   = false
+
+[git]
+    autoCommit = false
+    autoPush   = false
+
+[status]
+    exclude = ["scripts"]
+
+{{/* One-time git identity capture. Runs only at `chezmoi init` time —
+   `prompt*`/`writeToStdout` are only registered during that specific
+   run, never on later `apply`/`status`/`diff`/`update`. Two rules that
+   follow directly from that, both load-bearing:
+     1. Interactivity is gated (real TTY, no --force) so this never
+        blocks non-interactive provisioning.
+     2. If you ever edit THIS FILE again in the future, you must run
+        `chezmoi init` again before the next `apply`/`update` — a
+        stale config trying to reconcile against a changed template
+        hits the exact same restricted code path and fails with
+        "function ... not defined". This is documented, long-standing
+        chezmoi behavior, not a bug — see README §Troubleshooting for
+        the full explanation and the fix if you hit it.
+   The values captured here feed dot_gitconfig.tmpl (chezmoi manages
+   ~/.gitconfig directly now — the previous approach, a run_once_
+   script running `git config --global`, modified that file outside
+   chezmoi's own tracking, so `chezmoi apply` permanently flagged it
+   as "differed" from what it expected. Since chezmoi now writes the
+   file itself, there's nothing to drift from.) */}}
+
+{{- $chezmoiForce := or (has "--force" .chezmoi.args) (has "--force=true" .chezmoi.args) -}}
+{{- $interactive := and stdinIsATTY (not $chezmoiForce) -}}
+
+{{- $gitWorkName := "" -}}
+{{- if hasKey . "gitWorkName" -}}
+{{-   $gitWorkName = .gitWorkName -}}
+{{- end -}}
+{{- if $interactive -}}
+{{-   range $i := until 99 -}}
+{{-     $question := "❔ What is your full name to configure your Work git settings" -}}
+{{-     $answer := "" -}}
+{{-     if $gitWorkName -}}
+{{-       $answer = promptString $question $gitWorkName -}}
+{{-     else -}}
+{{-       $answer = promptString $question -}}
+{{-     end -}}
+{{-     if regexMatch "^[A-Z][-' a-zA-Z]+$" $answer -}}
+{{-       $gitWorkName = $answer -}}
+{{-       writeToStdout (printf "✅ git settings for Work Name set as '%s'\n" $gitWorkName) -}}
+{{-       break -}}
+{{-     end -}}
+{{-     writeToStdout (printf "❌ '%s' is an invalid work name for git settings\n" $answer) -}}
+{{-     if eq $i 98 -}}
+{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       exit 1 -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+
+{{- $gitWorkEmail := "" -}}
+{{- if hasKey . "gitWorkEmail" -}}
+{{-   $gitWorkEmail = .gitWorkEmail -}}
+{{- end -}}
+{{- if $interactive -}}
+{{-   range $i := until 99 -}}
+{{-     $question := "❔ What is your email to configure your Work git settings" -}}
+{{-     $answer := "" -}}
+{{-     if $gitWorkEmail -}}
+{{-       $answer = promptString $question $gitWorkEmail -}}
+{{-     else -}}
+{{-       $answer = promptString $question -}}
+{{-     end -}}
+{{-     $answer = lower $answer -}}
+{{-     if regexMatch "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$" $answer -}}
+{{-       $gitWorkEmail = $answer -}}
+{{-       writeToStdout (printf "✅ git settings for Work Email set as '%s'\n" $gitWorkEmail) -}}
+{{-       break -}}
+{{-     end -}}
+{{-     writeToStdout (printf "❌ '%s' is an invalid work email for git settings\n" $answer) -}}
+{{-     if eq $i 98 -}}
+{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       exit 1 -}}
+{{-     end -}}
+{{-   end -}}
+{{- end }}
+
+{{- $gitPersonalName := "" -}}
+{{- if hasKey . "gitPersonalName" -}}
+{{-   $gitPersonalName = .gitPersonalName -}}
+{{- end -}}
+{{- if $interactive -}}
+{{-   range $i := until 99 -}}
+{{-     $question := "❔ What is your full name to configure your personal git settings" -}}
+{{-     $answer := "" -}}
+{{-     if $gitPersonalName -}}
+{{-       $answer = promptString $question $gitPersonalName -}}
+{{-     else -}}
+{{-       $answer = promptString $question -}}
+{{-     end -}}
+{{-     if regexMatch "^[A-Z][-' a-zA-Z]+$" $answer -}}
+{{-       $gitPersonalName = $answer -}}
+{{-       writeToStdout (printf "✅ git settings for personal Name set as '%s'\n" $gitPersonalName) -}}
+{{-       break -}}
+{{-     end -}}
+{{-     writeToStdout (printf "❌ '%s' is an invalid Work name\n" $answer) -}}
+{{-     if eq $i 98 -}}
+{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       exit 1 -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+
+{{- $gitPersonalEmail := "" -}}
+{{- if hasKey . "gitPersonalEmail" -}}
+{{-   $gitPersonalEmail = .gitPersonalEmail -}}
+{{- end -}}
+{{- if $interactive -}}
+{{-   range $i := until 99 -}}
+{{-     $question := "❔ What is your email to configure your personal git settings" -}}
+{{-     $answer := "" -}}
+{{-     if $gitWorkEmail -}}
+{{-       $answer = promptString $question $gitPersonalEmail -}}
+{{-     else -}}
+{{-       $answer = promptString $question -}}
+{{-     end -}}
+{{-     $answer = lower $answer -}}
+{{-     if regexMatch "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$" $answer -}}
+{{-       $gitPersonalEmail = $answer -}}
+{{-       writeToStdout (printf "✅ git settings for personal Email set as '%s'\n" $gitPersonalEmail) -}}
+{{-       break -}}
+{{-     end -}}
+{{-     writeToStdout (printf "❌ '%s' is an invalid work email\n" $answer) -}}
+{{-     if eq $i 98 -}}
+{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       exit 1 -}}
+{{-     end -}}
+{{-   end -}}
+{{-   writeToStdout "\n💡 Tip: chezmoi asks this again any time you run `chezmoi init` without `--force`.\n" -}}
+{{- end }}
+
+[data]
+    gitWorkName  = {{ $gitWorkName | quote }}
+    gitWorkEmail = {{ $gitWorkEmail | quote }}
+    gitPersonalName  = {{ $gitPersonalName | quote }}
+    gitPersonalEmail = {{ $gitPersonalEmail | quote }}
+    # "code --wait" if you'd rather git/crontab/etc. open VS Code for
+    # one-off edits instead — left at nvim since that's this repo's
+    # actual configured editor (LazyVim, see [04]/[05]). Your call.
+    editor = "nvim"

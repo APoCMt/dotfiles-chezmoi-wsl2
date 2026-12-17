@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Runs once, before any dotfiles are written. Idempotent: chezmoi only
+# records this script as "done" if it exits 0, so a failed first run
+# retries in full on the next `chezmoi apply`/`chezmoi init`.
+set -euo pipefail
+
+{{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu")) }}
+echo "dev-env: this repo targets Ubuntu specifically (apt, git-core PPA, Docker's Ubuntu-only apt repo) — not just any Linux. Detected os={{ .chezmoi.os }}. Skipping." >&2
+exit 0
+{{ end }}
+
+echo "==> [00] Baseline OS preparation"
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "dev-env: do not run chezmoi apply as root." >&2
+  exit 1
+fi
+
+sudo apt-get update -y
+# ca-certificates first: everything after this (PPAs, mise, GitHub clones)
+# depends on TLS trust being current.
+sudo apt-get install -y --only-upgrade ca-certificates || sudo apt-get install -y ca-certificates
+sudo update-ca-certificates
+
+sudo apt-get upgrade -y
+
+sudo apt-get install -y \
+  curl \
+  wget \
+  zip \
+  unzip \
+  zsh \
+  build-essential \
+  procps \
+  file \
+  git
+
+# mise: owns every user-space CLI tool and language runtime (see
+# ~/.config/mise/config.toml). Installed from its official apt repo so apt
+# keeps mise itself current.
+sudo install -m 0755 -d /etc/apt/keyrings
+if [ ! -f /etc/apt/keyrings/mise-archive-keyring.asc ]; then
+  curl -fsSL https://mise.jdx.dev/gpg-key.pub | sudo tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null
+fi
+echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.jdx.dev/deb stable main" \
+  | sudo tee /etc/apt/sources.list.d/mise.list >/dev/null
+sudo apt-get update -y
+sudo apt-get install -y mise
+
+mkdir -p "{{ .chezmoi.homeDir }}/.local/bin"
+mkdir -p "{{ .chezmoi.homeDir }}/.local/share/zsh/plugins"
+
+echo "==> [00] Baseline OS preparation complete"

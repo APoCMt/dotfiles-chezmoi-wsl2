@@ -1,0 +1,28 @@
+# ~/.config/atuin/config.toml — managed by chezmoi.
+# https://docs.atuin.sh/configuration/config/
+
+# --- Local-only: no cloud sync, no network calls at all -----------------
+# auto_sync only matters if you're logged in (`atuin login`/`register`);
+# setting it false here means even an accidental login won't start
+# syncing until you deliberately flip this. update_check=false is the
+# one that actually matters for startup: with it off and sync unset,
+# Atuin makes zero network requests of its own, so there's nothing that
+# can add latency or hang a shell on a flaky connection.
+auto_sync     = false
+update_check  = false
+
+# --- Easy-use search defaults --------------------------------------------
+search_mode  = "fuzzy"   # typo-tolerant, not just substring
+filter_mode  = "global"  # search across all history by default, not just $PWD
+style        = "compact"
+inline_height = 25
+enter_accept = true      # Enter runs the selected command immediately; Tab edits it first
+
+# Columns shown in the Ctrl-R search UI.
+columns = ["time", "duration", "exit_code", "command"]
+
+# A leading space on a command still keeps it out of history, matching
+# stock zsh's HIST_IGNORE_SPACE behavior set in .zshrc.
+history_filter = [
+  "^ .*",
+]

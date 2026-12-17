@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Runs once, after [02] mise (installs the atuin binary) and [03]
+# default shell. Creates ~/.cache/zsh/history (zsh's own history file —
+# HISTFILE/SAVEHIST/HISTSIZE are set in .zshrc) and does a one-time
+# import into Atuin's local SQLite database. Idempotent: touching an
+# existing file is a no-op, and `atuin import` is safe to have run
+# before (it de-dupes) or to fail on an empty file.
+set -euo pipefail
+
+# chezmoi scripts don't inherit .zshenv; put mise-managed tools on PATH.
+export PATH="{{ .chezmoi.homeDir }}/.local/share/mise/shims:$PATH"
+
+HISTFILE="{{ .chezmoi.homeDir }}/.cache/zsh/history"
+OLD_HISTFILE="{{ .chezmoi.homeDir }}/.zsh_history"
+
+echo "==> [05] Atuin + zsh history"
+
+if ! command -v atuin >/dev/null 2>&1; then
+  echo "dev-env: atuin not found on PATH; check [02] mise tools." >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$HISTFILE")"
+
+if [ ! -e "$HISTFILE" ]; then
+  if [ -e "$OLD_HISTFILE" ]; then
+    # Earlier version of this repo used ~/.zsh_history. Migrate rather
+    # than starting from empty, so nothing already recorded is lost.
+    mv "$OLD_HISTFILE" "$HISTFILE"
+    echo "==> [05] Migrated $OLD_HISTFILE -> $HISTFILE"
+  else
+    touch "$HISTFILE"
+  fi
+  chmod 600 "$HISTFILE"
+  echo "==> [05] History file ready: $HISTFILE"
+fi
+
+# Backfills Atuin's db from $HISTFILE. Harmless on a fresh/empty file;
+# not fatal if it errors (Atuin works from this point forward either way).
+HISTFILE="$HISTFILE" atuin import auto || \
+  echo "dev-env: atuin import found nothing to backfill (expected on a fresh machine)." >&2
+
+echo "==> [05] Atuin ready — local-only, no sync. Config: ~/.config/atuin/config.toml"

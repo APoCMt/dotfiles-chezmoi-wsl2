@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs once, after dotfiles are written. Guarded so it's still safe to
+# hand-run twice if a previous attempt failed partway.
+set -euo pipefail
+
+ZSH_BIN="$(command -v zsh || true)"
+
+if [ -z "$ZSH_BIN" ]; then
+  echo "dev-env: zsh not found on PATH; check [00] baseline packages." >&2
+  exit 1
+fi
+
+if ! grep -qxF "$ZSH_BIN" /etc/shells; then
+  echo "$ZSH_BIN" | sudo tee -a /etc/shells >/dev/null
+fi
+
+CURRENT_SHELL="$(getent passwd "$(id -un)" | cut -d: -f7)"
+if [ "$CURRENT_SHELL" != "$ZSH_BIN" ]; then
+  echo "==> [03] Setting default shell to $ZSH_BIN"
+  sudo chsh -s "$ZSH_BIN" "$(id -un)"
+else
+  echo "==> [03] zsh already the default shell"
+fi

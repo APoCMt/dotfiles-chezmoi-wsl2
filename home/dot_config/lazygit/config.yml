@@ -1,0 +1,38 @@
+# https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
+
+git:
+  diffRenderers:
+    - colorArg: always
+      command: delta --dark --paging=never
+      useConfig: false
+  # Auto-fetch in background so the branch panel stays current
+  autoFetch: true
+  autoRefresh: true
+  # Fetch behind/ahead counts without blocking the UI
+  fetchAll: false
+  overrideGpg: false
+  # Matches your gitconfig's rebase.autostash — lazygit's own rebase flow
+  # respects this too since it shells to git, but explicit here for clarity
+  parseEmoji: false
+os:
+  editPreset: nvim
+update:
+  method: never # manage lazygit updates via apt/chezmoi, not self-update
+gui:
+  # Nerd font glyphs for file status icons — needs a patched font in your WSL terminal
+  nerdFontsVersion: "3"
+  showFileTree: true
+  showListFooter: true
+  showRandomTip: false
+  showCommandLog: false
+  # Scroll off-screen content into view automatically during diffs
+  scrollHeight: 2
+  scrollPastBottom: true
+  mouseEvents: false
+  # Skip the "are you sure" on discard/reset if you're confident — otherwise leave true
+  skipDiscardChangeWarning: false
+  skipStashWarning: false
+keybinding:
+  universal:
+    edit: "<c-e>"
+    openFile: "o"

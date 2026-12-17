@@ -1,0 +1,10 @@
+#!/bin/sh
+# Enforce Conventional Commits on every commit (human or agent). Managed by chezmoi.
+subj=$(grep -v -e '^;' -e '^[[:space:]]*$' "$1" | head -1)
+case "$subj" in Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) ok=1 ;; esac
+if [ -z "$ok" ] && ! printf '%s\n' "$subj" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([^)]+\))?!?: [^ ].{0,71}$'; then
+  echo "commit-msg: rejected. Expected '<type>(<scope>): <subject>' (<=72 chars after the colon)." >&2
+  echo "Types: feat fix perf refactor docs test build ci chore style revert. See ~/.gitmessage" >&2
+  exit 1
+fi
+exit 0

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Re-runs whenever the docker settings in .chezmoidata/versions.yaml
+# change.
+#
+# Installs real Docker Engine (docker-ce) inside WSL2, configured for
+# ROOTLESS operation — no Docker Desktop anywhere (Desktop's per-user
+# license above 250 employees/$10M revenue is what this avoids;
+# Engine/Moby itself is Apache-2.0, unaffected by that), and no
+# rootful daemon either (being in the `docker` group is
+# root-equivalent host access — rootless mode removes that exposure
+# entirely while keeping the genuine Docker CLI/daemon, not a
+# compatible clone of it, so `docker`/`docker compose` behave exactly
+# like they did under Docker Desktop).
+set -euo pipefail
+
+echo "==> [06] Docker Engine (rootless)"
+
+{{ if not .docker.enabled }}
+echo "==> [06] Docker disabled in versions.yaml, skipping."
+exit 0
+{{ end }}
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "dev-env: do not run this as root." >&2
+  exit 1
+fi
+
+# Rootless Docker's daemon is a systemd user service — needs a real
+# systemd session to survive logout/reboot without hand-rolled
+# backgrounding. WSL2 supports this via /etc/wsl.conf, but turning it
+# on requires WSL2 itself to restart, which only the Windows side can
+# trigger. Detect and stop here with clear instructions rather than
+# half-configuring something that won't persist. Safe to re-run: this
+# script isn't marked done by chezmoi unless it exits 0, so
+# `chezmoi apply` after the restart picks up exactly where this left
+# off.
+if [ ! -d /run/systemd/system ]; then
+  if ! grep -q '^\s*systemd\s*=\s*true' /etc/wsl.conf 2>/dev/null; then
+    if grep -q '^\[boot\]' /etc/wsl.conf 2>/dev/null; then
+      sudo sed -i '/^\[boot\]/a systemd=true' /etc/wsl.conf
+    else
+      printf '\n[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf >/dev/null
+    fi
+    echo "==> [06] Enabled systemd in /etc/wsl.conf (required for rootless Docker's socket)."
+  fi
+  echo "dev-env: WSL2 needs a restart to pick this up." >&2
+  echo "dev-env: from PowerShell (not this shell): wsl --shutdown" >&2
+  echo "dev-env: then reopen your terminal and re-run 'chezmoi apply'." >&2
+  exit 1
+fi
+
+# Docker's own apt repo, not Ubuntu's bundled docker.io — same
+# freshness reasoning as the git-core PPA in [01]: Ubuntu's packaged
+# version lags upstream by months. GPG key handled the current
+# keyring way, not the deprecated apt-key.
+sudo install -m 0755 -d /etc/apt/keyrings
+if [ ! -f /etc/apt/keyrings/docker.asc ]; then
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo tee /etc/apt/keyrings/docker.asc >/dev/null
+  sudo chmod a+r /etc/apt/keyrings/docker.asc
+fi
+
+ARCH="$(dpkg --print-architecture)"
+CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${CODENAME} stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+
+sudo apt-get update -y
+sudo apt-get install -y \
+  docker-ce \
+  docker-ce-cli \
+  containerd.io \
+  docker-buildx-plugin \
+  docker-compose-plugin \
+  docker-ce-rootless-extras \
+  uidmap \
+  dbus-user-session \
+  fuse-overlayfs \
+  slirp4netns
+
+# The docker-ce package installs and auto-starts a ROOTFUL system
+# daemon by default — exactly what rootless mode exists to avoid.
+# Disable it before setting up the rootless one; both use overlapping
+# socket/PATH conventions and would otherwise conflict.
+if systemctl is-active --quiet docker.service 2>/dev/null || systemctl is-enabled --quiet docker.service 2>/dev/null; then
+  sudo systemctl disable --now docker.service docker.socket
+  sudo rm -f /var/run/docker.sock
+  echo "==> [06] Disabled the rootful docker.service (rootless mode only)."
+fi
+
+# Rootless subordinate UID/GID ranges — same idempotent guard pattern
+# used everywhere else in this repo that needs them.
+if ! grep -q "^$(id -un):" /etc/subuid 2>/dev/null; then
+  sudo usermod --add-subuids {{ .docker.subuidRange }} --add-subgids {{ .docker.subgidRange }} "$(id -un)"
+fi
+
+# Keeps the user's systemd session — and the rootless daemon with it —
+# running even without an active login shell.
+loginctl enable-linger "$(id -un)" 2>/dev/null || true
+
+if [ ! -f "{{ .chezmoi.homeDir }}/.config/systemd/user/docker.service" ]; then
+  dockerd-rootless-setuptool.sh install
+fi
+systemctl --user enable --now docker.service
+
+echo "==> [06] Docker Engine (rootless) ready — 'docker' and 'docker compose' are the real thing."
+docker --version
+docker info 2>/dev/null | grep -i "rootless" || true

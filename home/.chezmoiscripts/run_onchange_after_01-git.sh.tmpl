@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Re-runs whenever the git config below changes (edit .chezmoidata/versions.yaml).
+# Ubuntu's packaged git (2.34 on 22.04, 2.43 on 24.04) lags upstream by
+# months; git-core PPA is the maintained, Ubuntu-native way to track
+# current git releases without building from source or trusting a random
+# third-party repo. curl output is piped to `apt-key`-free, current
+# `add-apt-repository`, which handles keyrings the modern way.
+set -euo pipefail
+
+# --- config (hash source): {{ .git.ppa }} ---
+
+echo "==> [01] Git ({{ .git.ppa }})"
+
+if ! dpkg -l software-properties-common >/dev/null 2>&1; then
+  sudo apt-get install -y software-properties-common
+fi
+
+sudo add-apt-repository -y "{{ .git.ppa }}"
+sudo apt-get update -y
+sudo apt-get install -y git
+
+git --version

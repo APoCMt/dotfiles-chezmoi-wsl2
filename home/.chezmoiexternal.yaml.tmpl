@@ -1,0 +1,19 @@
+# Zsh plugins as native chezmoi git-repo externals.
+#
+# refreshPeriod is deliberately "0s" (chezmoi's "never auto-refresh")
+# so that a plain `chezmoi apply` never touches the network for these —
+# that keeps `chezmoi apply` fast and offline-safe. Plugins only
+# fast-forward when something explicitly passes --refresh-externals,
+# which `dev-env-update` does as part of `chezmoi update`. See
+# https://www.chezmoi.io/user-guide/include-files-from-elsewhere/
+{{- range $key, $plugin := .zshPlugins }}
+
+".local/share/zsh/plugins/{{ $key | kebabcase }}":
+  type: "git-repo"
+  url: "https://github.com/{{ $plugin.repo }}.git"
+  refreshPeriod: "0s"
+  clone:
+    args: ["--depth=1", "--branch={{ $plugin.ref }}", "--single-branch"]
+  pull:
+    args: ["--ff-only"]
+{{- end }}

@@ -1,0 +1,12 @@
+; <type>(<scope>)[!]: <imperative subject, lowercase, no period, <=72>
+
+; Why this change (not what; the diff shows what). Constraints,
+; rejected alternatives, how it was verified.
+
+; Closes: #
+; Refs:
+; BREAKING CHANGE:
+; Assisted-by: <agent>:<model>
+
+; Types: feat fix perf refactor docs test build ci chore style revert
+; Spec: https://www.conventionalcommits.org/

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Runs once, after mise/neovim ([02]) and the default shell ([03])
+# are in place. Installs the LazyVim starter config exactly per
+# https://www.lazyvim.org/installation.
+#
+# Guard is a specific marker file (lua/config/lazy.lua, part of the
+# starter itself), not "does ~/.config/nvim exist" — chezmoi writes
+# regular files like lua/plugins/neo-tree.lua *before* any run_once_after_
+# script runs, so the directory already exists by the time this executes
+# even on a genuinely fresh machine. A directory-existence check would
+# wrongly skip the whole install.
+#
+# Clones into a scratch directory and copies in without clobbering,
+# rather than cloning straight into $NVIM_CONFIG — for the same reason:
+# $NVIM_CONFIG can be non-empty (your own chezmoi-managed plugin files)
+# by the time this runs, and `git clone` refuses a non-empty target.
+# This merges the starter around whatever you've already placed there
+# instead of failing or overwriting it.
+set -euo pipefail
+
+# chezmoi scripts don't inherit .zshenv; put mise-managed tools on PATH.
+export PATH="{{ .chezmoi.homeDir }}/.local/share/mise/shims:$PATH"
+
+NVIM_CONFIG="{{ .chezmoi.homeDir }}/.config/nvim"
+STARTER_REPO="{{ .neovim.lazyvim.starterRepo }}"
+MARKER="$NVIM_CONFIG/lua/config/lazy.lua"
+
+echo "==> [04] LazyVim"
+
+if [ -e "$MARKER" ]; then
+  echo "==> [04] LazyVim starter already present ($MARKER found) — leaving it alone."
+  exit 0
+fi
+
+if ! command -v nvim >/dev/null 2>&1; then
+  echo "dev-env: neovim not found on PATH; check [02] mise tools." >&2
+  exit 1
+fi
+
+# Per the docs: back up any pre-existing Neovim data/state/cache dirs.
+ts="$(date +%Y%m%d%H%M%S)"
+for d in \
+  "{{ .chezmoi.homeDir }}/.local/share/nvim" \
+  "{{ .chezmoi.homeDir }}/.local/state/nvim" \
+  "{{ .chezmoi.homeDir }}/.cache/nvim"; do
+  if [ -e "$d" ]; then
+    mv "$d" "${d}.bak.${ts}"
+  fi
+done
+
+SCRATCH="$(mktemp -d)"
+trap 'rm -rf "$SCRATCH"' EXIT
+
+git clone --depth=1 "$STARTER_REPO" "$SCRATCH/starter"
+# "Remove the .git folder, so you can add it to your own repo later."
+rm -rf "$SCRATCH/starter/.git"
+
+mkdir -p "$NVIM_CONFIG"
+cp -rn "$SCRATCH/starter/." "$NVIM_CONFIG/"
+
+# Bootstrap plugins headlessly now instead of on your first interactive
+# launch. Not fatal if this errors (e.g. no network) — nvim will finish
+# the sync on first real launch instead.
+nvim --headless "+Lazy! sync" +qa || \
+  echo "dev-env: LazyVim headless plugin sync failed; it will finish on your next 'nvim' launch." >&2
+
+echo "==> [04] LazyVim installed to $NVIM_CONFIG."
+echo "==> [04] Run 'nvim' then ':LazyHealth' to verify, per the LazyVim docs."

@@ -1,0 +1,146 @@
+# ~/.zshrc — interactive shell only. Managed by chezmoi from
+# home/dot_zshrc.tmpl. PATH is already set in .zshenv.
+#
+# Loading strategy: only things needed to draw a correct first prompt run
+# synchronously. Everything else is deferred with romkatv/zsh-defer so it
+# runs on zle's first idle moment, right after the prompt is drawn —
+# before you've had time to type anything, but off the startup critical
+# path. See "Zsh architecture" in README.md for the full rationale.
+
+ZPLUGDIR="$HOME/.local/share/zsh/plugins"
+
+# --- 0. History -----------------------------------------------------------
+# Atuin's own SQLite db (~/.local/share/atuin/history.db) is what you
+# actually search day-to-day (Ctrl-R / Up-arrow). This is the plain-text
+# fallback: what Atuin itself imports from, and what you fall back to
+# over an SSH session without Atuin installed. Lives under ~/.cache
+# (XDG-style) rather than directly in $HOME.
+HISTFILE="$HOME/.cache/zsh/history"
+HISTSIZE=50000                 # local in-memory buffer
+SAVEHIST=50000                 # local on-disk buffer — Atuin's own db is unlimited
+setopt EXTENDED_HISTORY        # timestamp + duration per entry
+setopt APPEND_HISTORY          # safely append rather than overwrite on exit
+unsetopt SHARE_HISTORY         # Atuin already gives cross-session/cross-machine
+                                # visibility through its db; real-time SHARE_HISTORY
+                                # on the plain-text file underneath just adds lock
+                                # contention between parallel shells for no benefit
+setopt INC_APPEND_HISTORY_TIME
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE       # leading space = don't record (Atuin honors this too, see history_filter in its config)
+setopt HIST_REDUCE_BLANKS
+setopt HIST_VERIFY
+
+# --- 1. Navigation ----------------------------------------------------------
+setopt AUTO_CD             # `mydir` instead of `cd mydir`
+setopt AUTO_PUSHD          # every cd pushes the old dir onto the stack —
+                            # jump back fast with `popd`, list with `dirs -v`,
+                            # jump to entry N with `cd ~N`
+setopt PUSHD_IGNORE_DUPS    # don't stack the same dir twice in a row
+
+# --- 2. Keybindings ---------------------------------------------------------
+# zsh has no readline, so word/line-navigation keys that "just work" in
+# bash need explicit bindkey lines. These match Windows Terminal/xterm
+# escape sequences (relevant since this is WSL2) — check `showkey -a` or
+# `cat -v` if your terminal sends something different.
+bindkey "^[[1;5C" forward-word          # Ctrl+Right      -> next word
+bindkey "^[[1;5D" backward-word         # Ctrl+Left       -> previous word
+bindkey "^[[H"    beginning-of-line     # Home
+bindkey "^[[F"    end-of-line           # End
+bindkey "^[[3~"   delete-char           # Delete
+bindkey "^[[3;5~" kill-word             # Ctrl+Delete     -> delete word forward
+bindkey "^H"      backward-kill-word    # Ctrl+Backspace  -> delete word back
+
+# --- 3. Synchronous: fast, and other things below depend on them -------
+
+# mise: switches tool versions and exports per-project [env] (incl.
+# JAVA_HOME) on `cd` into a project with its own mise.toml. Must run first: it
+# puts the mise tools below (starship, zoxide, fzf) on PATH.
+eval "$(mise activate zsh)"
+
+eval "$(starship init zsh)"
+eval "$(zoxide init zsh)"
+source <(fzf --zsh)
+
+# zsh-defer must load before anything below calls `zsh-defer`.
+source "$ZPLUGDIR/zsh-defer/zsh-defer.plugin.zsh"
+
+# --- 4. Deferred: completion stack, in dependency order -----------------
+# fpath additions must land before compinit runs, so zsh-completions is
+# queued ahead of ez-compinit (which performs the actual compinit call).
+# fzf-tab must come after compinit and before any plugin that wraps
+# widgets (autosuggestions), per fzf-tab's own compatibility notes.
+# zsh-patina (syntax highlighting) comes after those, deferred rather
+# than run synchronously, because its own README requires compinit to
+# have already run before it activates — deferring guarantees that
+# ordering instead of racing it. Atuin loads last of all: it only needs
+# its precmd/preexec hooks registered before your first real command,
+# which a deferred load still guarantees (it fires on zle's first idle
+# moment, before you can type), and loading it last means it's the
+# final thing to claim Up/Down and Ctrl-R — see below.
+
+zsh-defer -c 'fpath+=("$ZPLUGDIR/zsh-completions/src")'
+
+zsh-defer source "$ZPLUGDIR/ez-compinit/ez-compinit.plugin.zsh"
+
+zsh-defer source "$ZPLUGDIR/fzf-tab/fzf-tab.plugin.zsh"
+
+zsh-defer source "$ZPLUGDIR/zsh-autosuggestions/zsh-autosuggestions.zsh"
+
+zsh-defer -c 'eval "$("$ZPLUGDIR/zsh-patina/zsh-patina" activate)"'
+
+# Atuin: local-only history search (see ~/.config/atuin/config.toml —
+# auto_sync/update_check both off, so this makes zero network calls).
+# Owns Up/Down as well as Ctrl-R — no separate history-substring-search
+# plugin here; Atuin's frecency/directory/session-aware search is a
+# strict superset of what that plugin did, so keeping both was pure
+# redundancy.
+zsh-defer -c 'eval "$(atuin init zsh)"'
+
+# --- 5. Functions -----------------------------------------------------------
+
+# Create a directory (including parents) and cd into it in one step.
+take() {
+  mkdir -p -- "$1" && cd -- "$1"
+}
+
+# One-way sync from WSL2 to Windows. Usage: fsi c:/work/folder-to-be-rsync-into
+fsi() {
+    ~/.local/bin/sync-wsl-to-win.sh "$@"
+}
+
+# --- 6. Everyday aliases -----------------------------------------------------
+
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+
+alias c='clear'
+alias d='docker'
+alias g='git'
+alias gr='gradle'
+alias lg='lazygit'
+alias n='nvim'
+
+# Guarded rather than unconditional: these tools all come from mise
+# ([02] in the install flow) — if that step is mid-provisioning or ever
+# fails, the shell still starts cleanly with the plain originals instead
+# of an alias pointing at a missing binary.
+command -v bat      >/dev/null 2>&1 && alias cat='bat --paging=never'
+command -v rg       >/dev/null 2>&1 && alias grep='rg'
+command -v lazygit  >/dev/null 2>&1 && alias lg='lazygit'
+command -v nvim     >/dev/null 2>&1 && alias vim='nvim'
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza --icons --group-directories-first --time-style=long-iso -lh'
+  alias la='eza --icons --group-directories-first --time-style=long-iso -lha'
+  alias tree='eza --tree --icons=auto'  
+fi
+
+# One command to keep the whole machine current: pulls this repo,
+# applies it, and refreshes apt/git/mise. See
+# ~/.local/bin/dev-env-update and `chezmoi update`.
+alias update-dev-env='dev-env-update'
+
+# Per-machine aliases/functions, not managed by chezmoi. See README.md.
+[[ -r ~/.zshrc.local ]] && source ~/.zshrc.local

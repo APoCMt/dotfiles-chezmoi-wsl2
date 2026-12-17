@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Installed to ~/.local/bin/dev-env-update by chezmoi.
+#
+# This is what `chezmoi update` actually runs (see [update] in
+# .chezmoi.toml.tmpl). It is also safe — and useful — to run by hand any
+# time: `dev-env-update`.
+#
+# Flow:
+#   1. pull latest chezmoi source
+#   2. chezmoi apply --refresh-externals   (syncs dotfiles, fast-forwards
+#      zsh plugins, and re-runs any run_onchange_ script whose inputs
+#      changed in versions.yaml)
+#   3. unified ecosystem refresh: apt (incl. mise itself), git,
+#      mise-managed tools and runtimes
+#
+# Deliberately NOT `set -e`: one ecosystem failing (say, apt is offline)
+# must not silently abort the rest or hide as an overall "success". Each
+# step is tracked and a failure summary is printed at the end, with a
+# non-zero exit if anything failed.
+set -uo pipefail
+
+if ! command -v chezmoi >/dev/null 2>&1; then
+  echo "dev-env-update: 'chezmoi' not found on \$PATH — stopping before" >&2
+  echo "dev-env-update: anything downstream fails in a more confusing way." >&2
+  echo "dev-env-update: most likely cause: chezmoi was installed without" >&2
+  echo "dev-env-update: pinning its bin directory, so get.chezmoi.io's" >&2
+  echo "dev-env-update: installer put it in ./bin relative to wherever you" >&2
+  echo "dev-env-update: ran the install command, not somewhere on \$PATH." >&2
+  echo "dev-env-update: fix — reinstall pinned to ~/.local/bin (already on" >&2
+  echo "dev-env-update: \$PATH via .zshenv):" >&2
+  echo '  sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"' >&2
+  exit 1
+fi
+
+SOURCE_DIR="$(chezmoi source-path)"
+
+FAILED=()
+ok()   { echo "  ✓ $1"; }
+fail() { echo "  ✗ $1: $2" >&2; FAILED+=("$1"); }
+
+step() { echo; echo "==> $1"; }
+
+# ---------------------------------------------------------------------
+step "Pulling latest chezmoi source"
+if git -C "$SOURCE_DIR" pull --autostash --rebase; then
+  ok "source repo"
+else
+  fail "source repo" "git pull failed"
+fi
+
+# ---------------------------------------------------------------------
+step "Applying chezmoi state (+ refreshing zsh plugin externals)"
+if chezmoi apply --refresh-externals; then
+  ok "chezmoi apply"
+else
+  fail "chezmoi apply" "see output above"
+fi
+
+# ---------------------------------------------------------------------
+step "apt packages ({{ .updatePolicy.apt }})"
+if sudo apt-get update -y && sudo apt-get upgrade -y; then
+  ok "apt"
+else
+  fail "apt" "update/upgrade failed"
+fi
+
+# ---------------------------------------------------------------------
+step "git (via {{ .git.ppa }})"
+if sudo apt-get install -y --only-upgrade git; then
+  ok "git ($(git --version))"
+else
+  fail "git" "upgrade failed"
+fi
+
+# ---------------------------------------------------------------------
+step "mise tools ({{ .updatePolicy.mise }})"
+# Upgrades within the constraints in ~/.config/mise/config.toml ("latest",
+# "lts", "temurin-25") — never bumps a pinned major; edit the config for that.
+if mise upgrade --yes && mise prune --yes; then
+  ok "mise"
+else
+  fail "mise" "upgrade/prune failed"
+fi
+
+# ---------------------------------------------------------------------
+step "Summary"
+if [ "${#FAILED[@]}" -eq 0 ]; then
+  echo "dev-env-update: all components up to date."
+  exit 0
+else
+  echo "dev-env-update: ${#FAILED[@]} component(s) failed: ${FAILED[*]}" >&2
+  echo "Re-run 'dev-env-update' after addressing the errors above." >&2
+  exit 1
+fi

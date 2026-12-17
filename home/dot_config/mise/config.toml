@@ -1,0 +1,33 @@
+# Global mise toolset — managed by chezmoi (home/dot_config/mise/config.toml).
+# Edit here, then `chezmoi apply`: run_onchange_after_03 re-runs `mise install`
+# whenever this file changes. Per-project versions go in a repo's own mise.toml.
+
+[tools]
+# Runtimes
+java = "temurin-27"   # current LTS is Java 25; Java 27 is NOT a LTS release
+gradle = "latest"
+node = "lts"
+
+# CLI tools
+atuin = "latest"
+bat = "latest"
+delta = "latest"
+eza = "latest"
+fd = "latest"
+fzf = "latest"
+jq = "latest"
+lazygit = "latest"
+neovim = "latest"
+ripgrep = "latest"
+starship = "latest"
+usage = "latest"      # mise shell completions
+uv = "latest"
+yq = "latest"
+zoxide = "latest"
+"pipx:httpie" = "latest"
+
+# WSL2 <-> Windows clipboard bridge for nvim (see nvim/lua/plugins/clipboard.lua)
+"github:equalsraf/win32yank" = { version = "0.1.1", asset_pattern = "win32yank-x64.zip" }
+
+[settings]
+lockfile = true

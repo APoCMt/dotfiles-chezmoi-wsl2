@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Thin compatibility shim. Docker's own docs now call the standalone
+# hyphenated `docker-compose` binary "legacy" — `docker compose` (the
+# space-separated subcommand, from docker-compose-plugin) is current.
+# Some tooling still shells out to the old hyphenated name regardless
+# (older IDE run configs, Maven/Gradle Docker plugins, scripts) — this
+# keeps those working without installing a second real Compose
+# implementation.
+exec docker compose "$@"

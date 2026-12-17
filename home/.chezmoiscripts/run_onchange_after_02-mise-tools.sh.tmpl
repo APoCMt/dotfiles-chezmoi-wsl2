@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Installs everything declared in ~/.config/mise/config.toml (runtimes + CLI
+# tools). Re-runs whenever that file changes:
+# config hash: {{ include "dot_config/mise/config.toml" | sha256sum }}
+set -euo pipefail
+
+echo "==> [02] mise tools"
+mise install --yes
+# Recreate shims so they point at the current mise binary (/usr/bin/mise).
+mise reshim --force
+mise ls --current

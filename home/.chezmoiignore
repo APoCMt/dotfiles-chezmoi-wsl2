@@ -1,0 +1,9 @@
+# Documentation and repo-management files that live inside the source
+# root but must never be materialized as files in $HOME.
+README.md
+LICENSE
+CHANGELOG.md
+
+# Never manage the destination-only workspace mise creates under
+# $HOME at runtime.
+.cache

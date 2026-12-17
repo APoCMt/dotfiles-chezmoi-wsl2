@@ -1,0 +1,43 @@
+# -*-mode:gitconfig-*- vim:ft=gitconfig
+# ~/.gitconfig_aliases
+# =============================================================================
+# Deliberately short list — anything lazygit does better isn't here.
+# Plain `git pull` / `git push` already rebase, autostash, prune and set
+# upstream (see [pull] [rebase] [fetch] [push] in ~/.gitconfig).
+
+[alias]
+    # --- core: use these daily, keep in memory ---
+
+    # Short status: current branch + ahead/behind + changed files, one line each
+    st = status -sb
+
+    # Fix the last commit's contents using currently staged changes (message unchanged)
+    amend = commit --amend --no-edit
+
+    # Undo last commit, keep the changes unstaged in working directory
+    undo = reset --mixed HEAD~1
+
+    # Switch to an existing branch (use `sw -c <name>` to create one)
+    sw = switch
+
+    # Force-push, but abort if origin has commits you haven't seen (safer than --force).
+    # --force-if-includes also aborts if a background fetch (lazygit/IDE) updated the
+    # remote ref without you having integrated it.
+    push-safe = push --force-with-lease --force-if-includes
+
+    # Stage everything (including untracked files) and commit as "WIP" — quick checkpoint,
+    # expected to be amended/squashed later. Skips hooks so a checkpoint is never blocked.
+    wip = "!git add -A && git commit --no-verify -m WIP"
+
+    # --- occasional: useful, but rare enough you don't need to memorize ---
+
+    # List files with unresolved merge conflicts
+    conflicts = diff --name-only --diff-filter=U
+
+    # Delete local branches whose upstream is gone (merged/squash-merged PR + `fetch.prune`).
+    # Uses -D because squash-merged branches don't count as "merged" to git. Review first with:
+    #   git branch -vv | grep ': gone]'
+    clean-merged = "!git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2==\"[gone]\"{print $1}' | xargs -r git branch -D"
+
+    # Print every alias currently defined (your cheat sheet for this file)
+    aliases = config --get-regexp ^alias\\.

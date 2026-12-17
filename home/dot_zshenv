@@ -1,0 +1,23 @@
+# Read by every zsh invocation, interactive or not (scripts, cron, VS
+# Code's integrated terminal spawning a login shell, etc). Keep this file
+# fast and side-effect-free: PATH only, no prompts, no plugin loading.
+
+# mise shims put every mise-managed tool (runtimes and CLI tools) on PATH
+# for non-interactive shells, editors and IDEs. Interactive shells also
+# get `mise activate zsh` in .zshrc (per-project versions, [env], JAVA_HOME).
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+
+# Rootless Docker Engine's daemon socket. Unlike the Podman setup this
+# replaced, this needs no extra symlink to a conventional path — it's
+# already exactly where every Docker-API client (docker CLI itself,
+# `docker compose`, Testcontainers, IDE Docker integrations) looks by
+# default when $DOCKER_HOST is set. See
+# run_onchange_after_06-docker.sh.tmpl.
+export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+
+# Untracked, machine-local secrets (tokens etc). Lives in $HOME, outside
+# chezmoi; create manually and `chmod 600 ~/.zshenv.local`. Everything
+# exported here is inherited by every process, so keep it to what needs it.
+[[ -r ~/.zshenv.local ]] && source ~/.zshenv.local
+
+typeset -aU path

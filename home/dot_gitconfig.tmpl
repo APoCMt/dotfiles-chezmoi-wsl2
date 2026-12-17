@@ -1,0 +1,129 @@
+#
+# See https://git-scm.com/docs/git-config
+#
+
+[user]
+    name = {{ .gitWorkName }}
+    email = {{ .gitWorkEmail }}
+
+# Apply personal config for any repo inside ~/me/
+[includeIf "gitdir:~/me/"]
+    path = ~/.gitconfig-personal
+
+[color]
+    ui = auto
+
+[init]
+    defaultBranch = main
+
+[core]
+    # https://docs.github.com/en/get-started/getting-started-with-git/configuring-git-to-handle-line-endings
+    autocrlf = input
+    pager = delta
+    editor = nvim
+
+    # Disabled deliberately: this was the actual root cause of
+    # starship's git module timing out on every prompt (one of only
+    # three documented conditions where starship falls back from its
+    # fast embedded git library to shelling out to the real `git`
+    # binary — confirmed via `starship explain`/`starship timings`
+    # after enabling it). fsmonitor's benefit is mainly for
+    # monorepo-scale repos; not worth the daemon fragility in WSL2 for
+    # a typical project. See README §Troubleshooting.
+    fsmonitor = false
+
+    # Set comment character to something that allows mentioning issue numbers.
+    commentString = ";"
+
+    # Store global exclusions into a custom file.
+    excludesfile = ~/.gitignore_global
+
+# manyFiles: index v4, skipHash, untrackedCache (speeds up status in big repos).
+[feature]
+    manyFiles = true
+
+[checkout]
+    # Parallel checkout using all cores (clone / branch switch).
+    workers = 0
+
+[branch]
+    sort = -committerdate
+
+[tag]
+    sort = version:refname
+
+[pull]
+    rebase = true
+
+[push]
+    autoSetupRemote = true
+
+[rebase]
+    autoStash = true
+    autoSquash = true
+    updateRefs = true
+
+[fetch]
+    prune = true
+    writeCommitGraph = true
+    parallel = 0
+    showForcedUpdates = false
+
+[merge]
+    log = true
+    conflictStyle = zdiff3
+
+[diff]
+    algorithm = histogram
+    colorMoved = default
+    colorMovedWS = allow-indentation-change
+
+[mergetool]
+    keepBackup = false
+
+[apply]
+    whitespace = fix
+
+[commit]
+    template = ~/.gitmessage
+
+# Config-based hook (Git 2.54+): runs alongside repo hooks, unlike
+# core.hooksPath which would replace .git/hooks. Enforces Conventional Commits.
+[hook "conventional-commit"]
+    event = commit-msg
+    command = ~/.config/git/hooks/commit-msg
+
+[column]
+    ui = auto
+
+[include]
+    path = ~/.gitconfig_aliases
+    path = ~/.gitconfig_local
+
+# https://medium.com/@porteneuve/fix-conflicts-only-once-with-git-rerere-7d116b2cec67
+[rerere]
+    enabled = true
+
+[interactive]
+    diffFilter = delta --color-only
+
+[delta]
+    features = side-by-side line-numbers decorations
+    syntax-theme = Dracula
+    plus-style = "syntax #003800"
+    minus-style = "syntax #3f0001"
+
+[delta "decorations"]
+    commit-decoration-style = bold yellow box ul
+    file-style = bold yellow ul
+    file-decoration-style = none
+    hunk-header-decoration-style = cyan box ul
+
+[delta "line-numbers"]
+    line-numbers-left-style = cyan
+    line-numbers-right-style = cyan
+    line-numbers-minus-style = 124
+    line-numbers-plus-style = 28
+
+[transfer]
+    fsckobjects = true
