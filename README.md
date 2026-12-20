@@ -50,11 +50,13 @@ command. This single README has two parts:
 
 ```bash
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"   # pin the bin dir
-chezmoi init --apply <owner>/dotfiles-chezmoi-wsl2
+chezmoi init --apply --ssh <owner>/dotfiles-chezmoi-wsl2
 exec zsh
 ```
 
 `<owner>` is the GitHub user or org that hosts this repo. `chezmoi init` clones the repo into the source directory (`chezmoi source-path`, default `~/.local/share/chezmoi`) and then applies it.
+
+`--ssh` clones over SSH, so this machine needs an SSH key that is registered with GitHub. If you prefer HTTPS, remove `--ssh`.
 
 `chezmoi init` asks four questions the first time:
 
@@ -78,7 +80,7 @@ The GitHub repo is the single source of truth. Its clone in the source directory
 
 Commits made in the source directory use the **work** identity, because that path is not under `~/me/`. To commit with the personal identity, set it in the clone's own repo config with `git config user.name` and `git config user.email` inside the source directory. Do not hand-edit `~/.gitconfig`.
 
-To move an existing local copy into this workflow, push its commits to GitHub first. Then delete the local copy, because the clone replaces it. Run `chezmoi init --apply <owner>/dotfiles-chezmoi-wsl2` only after the GitHub repo has the latest default branch.
+To move an existing local copy into this workflow, push its commits to GitHub first. Then delete the local copy, because the clone replaces it. Run `chezmoi init --apply --ssh <owner>/dotfiles-chezmoi-wsl2` only after the GitHub repo has the latest default branch.
 
 ### What `chezmoi apply` does
 
