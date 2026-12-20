@@ -224,7 +224,7 @@ Run `chezmoi init` again only after you edit `.chezmoi.toml.tmpl`. Otherwise `ch
     │   ├── lazygit/config.yml
     │   ├── mise/config.toml           every CLI tool and runtime
     │   ├── nvim/lazyvim.json          LazyVim extras
-    │   ├── nvim/lua/plugins/          clipboard, Neo-tree, mini.comment overrides
+    │   ├── nvim/lua/plugins/          clipboard, Snacks explorer, mini.comment overrides
     │   └── starship.toml
     └── dot_local/bin/
         ├── executable_dev-env-update.tmpl   the update orchestrator
@@ -518,15 +518,15 @@ git commit -m "feat(mise): add uv" -m "Needed for the new Python scripts."
 |---|---|
 | `<leader><space>` | Find files |
 | `<leader>/` | Search text in the project |
-| `<leader>e` | Toggle the Neo-tree file explorer |
+| `<leader>e` | Toggle the Snacks file explorer |
 | `gcc` / `gc{motion}` | Toggle line or block comment (mini.comment) |
 | `:Lazy` | Manage plugins |
 | `:LazyExtras` | Browse and add LazyVim extras |
 | `:LazyHealth` / `:checkhealth` | Diagnose problems |
 
-**Included extras** (from `lazyvim.json`): fzf, aerial, mini-comment, Java, TypeScript, JSON, YAML, Markdown, and none-ls.
+**Included extras** (from `lazyvim.json`): fzf, Snacks explorer, aerial, mini-comment, Java, TypeScript, JSON, YAML, and none-ls.
 
-**Neo-tree** shows dotfiles and hides `.gitignore`d paths.
+**Snacks explorer** shows dotfiles, shows `.gitignore`d paths dimmed (press `I` to hide them), and always excludes `.git`.
 
 **Clipboard:** `y`, `p`, and `"+y` all use the Windows clipboard, because `unnamedplus` is set.
 
