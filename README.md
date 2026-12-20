@@ -226,7 +226,7 @@ Run `chezmoi init` again only after you edit `.chezmoi.toml.tmpl`. Otherwise `ch
     │   ├── lazygit/config.yml
     │   ├── mise/config.toml           every CLI tool and runtime
     │   ├── nvim/lazyvim.json          LazyVim extras
-    │   ├── nvim/lua/plugins/          clipboard, Snacks explorer, mini.comment overrides
+    │   ├── nvim/lua/plugins/          clipboard, Snacks explorer, mini.comment, Tree-sitter
     │   └── starship.toml
     └── dot_local/bin/
         ├── executable_dev-env-update.tmpl   the update orchestrator
@@ -526,7 +526,11 @@ git commit -m "feat(mise): add uv" -m "Needed for the new Python scripts."
 | `:LazyExtras` | Browse and add LazyVim extras |
 | `:LazyHealth` / `:checkhealth` | Diagnose problems |
 
-**Included extras** (from `lazyvim.json`): fzf, Snacks explorer, aerial, mini-comment, Java, TypeScript, JSON, YAML, and none-ls.
+**Included extras** (from `lazyvim.json`): fzf, Snacks explorer, aerial, mini-comment, JSON, and YAML. There is no Java or TypeScript language server; those files get Tree-sitter highlighting only.
+
+**Format on save is off.** `<leader>uf` turns it on.
+
+**Plugin versions** are pinned in `lazy-lock.json`. After `:Lazy update`, run `chezmoi add ~/.config/nvim/lazy-lock.json` and commit it.
 
 **Snacks explorer** shows dotfiles, shows `.gitignore`d paths dimmed (press `I` to hide them), and always excludes `.git`.
 

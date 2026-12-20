@@ -23,6 +23,7 @@ export PATH="{{ .chezmoi.homeDir }}/.local/share/mise/shims:$PATH"
 
 NVIM_CONFIG="{{ .chezmoi.homeDir }}/.config/nvim"
 STARTER_REPO="{{ .neovim.lazyvim.starterRepo }}"
+STARTER_REF="{{ .neovim.lazyvim.ref }}"
 MARKER="$NVIM_CONFIG/lua/config/lazy.lua"
 
 echo "==> [04] LazyVim"
@@ -51,7 +52,7 @@ done
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
-git clone --depth=1 "$STARTER_REPO" "$SCRATCH/starter"
+git clone --depth=1 --branch "$STARTER_REF" "$STARTER_REPO" "$SCRATCH/starter"
 # "Remove the .git folder, so you can add it to your own repo later."
 rm -rf "$SCRATCH/starter/.git"
 
@@ -61,8 +62,8 @@ cp -rn "$SCRATCH/starter/." "$NVIM_CONFIG/"
 # Bootstrap plugins headlessly now instead of on your first interactive
 # launch. Not fatal if this errors (e.g. no network) — nvim will finish
 # the sync on first real launch instead.
-nvim --headless "+Lazy! sync" +qa || \
-  echo "dev-env: LazyVim headless plugin sync failed; it will finish on your next 'nvim' launch." >&2
+nvim --headless "+Lazy! restore" +qa || \
+  echo "dev-env: LazyVim headless plugin restore failed; it will finish on your next 'nvim' launch." >&2
 
 echo "==> [04] LazyVim installed to $NVIM_CONFIG."
 echo "==> [04] Run 'nvim' then ':LazyHealth' to verify, per the LazyVim docs."

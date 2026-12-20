@@ -20,7 +20,8 @@ if vim.fn.has("wsl") == 1 then
       ["+"] = "win32yank.exe -o --lf",
       ["*"] = "win32yank.exe -o --lf",
     },
-    cache_enabled = 0,
+    -- 1 = copy runs in the background. With 0, every y/d/x/c waits ~300ms for win32yank.exe.
+    cache_enabled = 1,
   }
 end
 
