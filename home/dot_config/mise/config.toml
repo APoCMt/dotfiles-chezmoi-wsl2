@@ -27,7 +27,9 @@ zoxide = "latest"
 "pipx:httpie" = "latest"
 
 # WSL2 <-> Windows clipboard bridge for nvim (see nvim/lua/plugins/clipboard.lua)
-"github:equalsraf/win32yank" = { version = "0.1.1", asset_pattern = "win32yank-x64.zip" }
+# The zip ships the .exe without the execute bit, so mise creates no shim for it;
+# postinstall sets the bit.
+"github:equalsraf/win32yank" = { version = "0.1.1", asset_pattern = "win32yank-x64.zip", postinstall = "chmod +x \"$MISE_TOOL_INSTALL_PATH/win32yank.exe\"" }
 
 [settings]
 lockfile = true
